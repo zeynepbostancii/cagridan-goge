@@ -1,0 +1,369 @@
+{
+ "vakalar": [
+  {
+   "sahte": false,
+   "id": 1,
+   "no": 1,
+   "merkez": [
+    36.2110359,
+    36.1558766
+   ],
+   "yaricap": 150,
+   "alan": false,
+   "konum_tipi": "sokak adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Rüzgar, Akevler",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 2,
+   "no": 2,
+   "merkez": [
+    37.5799569,
+    36.9257705
+   ],
+   "yaricap": 2500,
+   "alan": true,
+   "konum_tipi": "ilçe",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Hayrullah, Kahramanmaraş",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 3,
+   "no": 3,
+   "merkez": [
+    37.5767838,
+    36.9269105
+   ],
+   "yaricap": 400,
+   "alan": false,
+   "konum_tipi": "NER adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": 4,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Onikişubat Hayrullah Mahallesi', Kahramanmaraş",
+   "oncelik": 54
+  },
+  {
+   "sahte": true,
+   "id": 4,
+   "no": 4,
+   "merkez": [
+    36.2025574,
+    36.1640991
+   ],
+   "yaricap": 2500,
+   "alan": true,
+   "konum_tipi": "ilçe",
+   "aciliyet": 5,
+   "kisi_sayisi": 100,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Antakya merkez, Hatay",
+   "oncelik": 60
+  },
+  {
+   "sahte": false,
+   "id": 5,
+   "no": 5,
+   "merkez": [
+    36.2354985,
+    36.1698495
+   ],
+   "yaricap": 350,
+   "alan": true,
+   "konum_tipi": "belirsiz tarif",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "saglik"
+   ],
+   "etiket": "hastane, Antakya",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 6,
+   "no": 6,
+   "merkez": [
+    37.5799569,
+    36.9257705
+   ],
+   "yaricap": 2500,
+   "alan": true,
+   "konum_tipi": "ilçe",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Hayrullah, Kahramanmaraş",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 7,
+   "no": 7,
+   "merkez": [
+    37.5702788,
+    36.9226929
+   ],
+   "yaricap": 350,
+   "alan": true,
+   "konum_tipi": "belirsiz tarif",
+   "aciliyet": 5,
+   "kisi_sayisi": 3,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Piazza, Kahramanmaraş",
+   "oncelik": 53
+  },
+  {
+   "sahte": false,
+   "id": 8,
+   "no": 8,
+   "merkez": [
+    37.7675348,
+    38.2770039
+   ],
+   "yaricap": 150,
+   "alan": false,
+   "konum_tipi": "sokak adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "barinma",
+    "enkaz"
+   ],
+   "etiket": "137. Sokak, Merkez",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 9,
+   "no": 9,
+   "merkez": [
+    37.5702788,
+    36.9226929
+   ],
+   "yaricap": 500,
+   "alan": true,
+   "konum_tipi": "belirsiz tarif",
+   "aciliyet": 3,
+   "kisi_sayisi": 3,
+   "ihtiyac": [
+    "barinma",
+    "saglik"
+   ],
+   "etiket": "Sazibey, Piazza AVM yakını",
+   "oncelik": 33
+  },
+  {
+   "sahte": false,
+   "id": 10,
+   "no": 10,
+   "merkez": [
+    36.1981408,
+    36.1605415
+   ],
+   "yaricap": 150,
+   "alan": false,
+   "konum_tipi": "sokak adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": 2,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Saray Caddesi, Antakya",
+   "oncelik": 52
+  },
+  {
+   "sahte": false,
+   "id": 11,
+   "no": 11,
+   "merkez": [
+    37.7592852,
+    38.2663036
+   ],
+   "yaricap": 700,
+   "alan": true,
+   "konum_tipi": "mahalle",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Alitaşı, Merkez",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 12,
+   "no": 12,
+   "merkez": [
+    36.2701366,
+    36.2242839
+   ],
+   "yaricap": 350,
+   "alan": true,
+   "konum_tipi": "belirsiz tarif",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz",
+    "saglik"
+   ],
+   "etiket": "Hatay Devlet Hastanesi, Antakya",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 13,
+   "no": 13,
+   "merkez": [
+    36.5917851,
+    36.1642427
+   ],
+   "yaricap": 350,
+   "alan": true,
+   "konum_tipi": "belirsiz tarif",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz",
+    "saglik"
+   ],
+   "etiket": "Migros, İskenderun",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 14,
+   "no": 14,
+   "merkez": [
+    37.5879901,
+    36.8815381
+   ],
+   "yaricap": 400,
+   "alan": false,
+   "konum_tipi": "NER adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "12 Şubat park, Kahramanmaras",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 15,
+   "no": 15,
+   "merkez": [
+    37.7722828,
+    38.2705785
+   ],
+   "yaricap": 150,
+   "alan": false,
+   "konum_tipi": "sokak adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "UMUT SK 1248, Adıyaman",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 16,
+   "no": 16,
+   "merkez": [
+    36.2282832,
+    36.1665492
+   ],
+   "yaricap": 150,
+   "alan": false,
+   "konum_tipi": "sokak adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Gürses, Odabaşı",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 17,
+   "no": 17,
+   "merkez": [
+    37.5326109,
+    36.9608957
+   ],
+   "yaricap": 150,
+   "alan": false,
+   "konum_tipi": "sokak adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "24.sokak, Erkenez",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 18,
+   "no": 18,
+   "merkez": [
+    36.2025574,
+    36.1640991
+   ],
+   "yaricap": 2500,
+   "alan": true,
+   "konum_tipi": "ilçe",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "Antakya, Hatay",
+   "oncelik": 50
+  },
+  {
+   "sahte": false,
+   "id": 19,
+   "no": 19,
+   "merkez": [
+    36.5902266,
+    36.1710354
+   ],
+   "yaricap": 400,
+   "alan": false,
+   "konum_tipi": "NER adresi",
+   "aciliyet": 5,
+   "kisi_sayisi": null,
+   "ihtiyac": [
+    "enkaz"
+   ],
+   "etiket": "İskenderun, Hatay",
+   "oncelik": 50
+  }
+ ]
+}

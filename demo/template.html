@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çağrıdan Göğe – Demo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --bg:#0f172a; --panel:#111827; --line:#1f2937; --text:#e5e7eb; --muted:#9ca3af;
+          --red:#ef4444; --orange:#f59e0b; --green:#22c55e; --blue:#38bdf8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+               font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:20px; margin:0; font-weight:700; }
+  header .alt { color:var(--muted); font-size:13px; }
+  #saat { margin-left:auto; font-variant-numeric:tabular-nums; font-size:22px; font-weight:700; color:var(--blue); }
+  .btn { background:#1e293b; color:var(--text); border:1px solid #334155; border-radius:8px;
+         padding:7px 12px; font-size:14px; cursor:pointer; }
+  .btn:hover { background:#273449; }
+  body { display:flex; flex-direction:column; overflow:hidden; }
+  header { flex-wrap:wrap; }
+  main { display:grid; grid-template-columns: 380px 1fr 300px; flex:1; min-height:0; }
+  footer { flex:none; }
+  #akis { overflow-y:auto; border-right:1px solid var(--line); padding:10px; }
+  #harita { height:100%; }
+  #sag { border-left:1px solid var(--line); padding:12px; overflow-y:auto; }
+  .baslik { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:6px 0 8px; }
+  .mesaj { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--blue);
+           border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13.5px; line-height:1.45;
+           animation: gir .35s ease-out; }
+  .mesaj.filtre { opacity:.45; border-left-color:#475569; }
+  .mesaj.kurtarildi { border-left-color:var(--green); }
+  .mesaj.belirsiz { border-left-color:var(--orange); }
+  .mesaj .ust { display:flex; gap:6px; align-items:center; font-size:11.5px; color:var(--muted); margin-bottom:4px; flex-wrap:wrap; }
+  .rozet { border-radius:999px; padding:1px 8px; font-size:11px; font-weight:600; }
+  .r-yeni { background:#7f1d1d; color:#fecaca; } .r-birles { background:#1e3a8a; color:#bfdbfe; }
+  .r-alan { background:#78350f; color:#fde68a; } .r-kurt { background:#14532d; color:#bbf7d0; }
+  .r-filtre { background:#334155; color:#cbd5e1; } .r-ornek { background:#3b0764; color:#e9d5ff; }
+  .e-ADDRESS { background:rgba(56,189,248,.25); border-bottom:2px solid var(--blue); border-radius:3px; }
+  .e-CITY { background:rgba(167,139,250,.25); border-bottom:2px solid #a78bfa; border-radius:3px; }
+  .e-STATUS { background:rgba(239,68,68,.22); border-bottom:2px solid var(--red); border-radius:3px; }
+  .e-PERSON { background:#334155; border-radius:3px; padding:0 3px; color:#cbd5e1; }
+  .istat { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+  .kutu { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .kutu b { display:block; font-size:24px; font-variant-numeric:tabular-nums; }
+  .kutu span { font-size:11.5px; color:var(--muted); }
+  .gorev { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:6px; font-size:13px; }
+  .gorev .iha { color:var(--blue); font-weight:700; }
+  .lejant div { font-size:12.5px; margin:4px 0; display:flex; align-items:center; gap:8px; }
+  .nokta { width:14px; height:14px; border-radius:50%; display:inline-block; }
+  footer { height:34px; display:flex; align-items:center; padding:0 18px; font-size:11.5px; color:var(--muted); border-top:1px solid var(--line); }
+  .leaflet-popup-content { font-size:13px; }
+
+  #harita { position:relative; }
+  .iha-ikon { filter: drop-shadow(0 0 6px rgba(56,189,248,.9)); }
+  .iha-etiket { position:absolute; left:22px; top:2px; font-size:11px; font-weight:700; color:#e0f2fe;
+                background:rgba(15,23,42,.85); padding:1px 5px; border-radius:4px; white-space:nowrap; }
+  .mesaj { cursor:pointer; }
+  .mesaj:hover { border-color:#334155; }
+  .guven { height:5px; background:#1f2937; border-radius:3px; margin-top:5px; overflow:hidden; }
+  .guven i { display:block; height:100%; background:linear-gradient(90deg,#f59e0b,#22c55e); }
+  .kart { position:absolute; z-index:1000; background:rgba(17,24,39,.97); border:1px solid #334155;
+          border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,.5); color:var(--text); }
+  #aciklama { left:14px; bottom:14px; width:420px; max-height:72%; overflow-y:auto; padding:14px 16px; display:none; }
+  #aciklama h3 { margin:0 0 8px; font-size:15px; }
+  #aciklama .bolum { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:10px 0 4px; }
+  #aciklama table { width:100%; border-collapse:collapse; font-size:13px; }
+  #aciklama td { padding:3px 0; vertical-align:top; } #aciklama td:first-child { color:var(--muted); width:42%; }
+  .cip { display:inline-block; margin:2px 4px 2px 0; padding:2px 8px; border-radius:999px; font-size:12px; }
+  .kapat { position:absolute; right:10px; top:8px; cursor:pointer; color:var(--muted); font-size:18px; background:none; border:none; }
+  #ozet { left:50%; top:50%; transform:translate(-50%,-50%); width:min(560px,90%); padding:22px 26px; display:none; text-align:center; }
+  #ozet h2 { margin:0 0 4px; font-size:22px; } #ozet .alt2 { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  #ozet .akis2 { display:flex; align-items:center; justify-content:center; gap:14px; margin:8px 0 14px; }
+  #ozet .buyuk { font-size:40px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1; }
+  #ozet .ok { font-size:28px; color:var(--blue); }
+  #ozet .satir { font-size:14px; margin:4px 0; color:#cbd5e1; }
+  #ozet .vurgu { font-size:17px; font-weight:700; color:var(--green); margin-top:12px; }
+  .mesaj.iha { border-left-color:#a78bfa; background:#151a33; }
+  .mesaj.iha.olumsuz { border-left-color:#64748b; }
+  .r-iha { background:#312e81; color:#c7d2fe; } .r-sim { background:#1e293b; color:#94a3b8; border:1px solid #334155; }
+  .r-red { background:#3f3f46; color:#e4e4e7; }
+  .foto { width:100%; border-radius:6px; margin-top:6px; display:block; }
+  .kredi { font-size:10.5px; color:var(--muted); margin-top:2px; }
+  .kutu { cursor:pointer; transition:border-color .15s, background .15s; }
+  .kutu:hover { border-color:#38bdf8; background:#0f1b2d; }
+  .gorev.tik { cursor:pointer; } .gorev.tik:hover { border-color:#38bdf8; }
+  .filo { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:6px; font-size:12.5px; cursor:pointer; }
+  .filo:hover { border-color:#38bdf8; }
+  .filo .ust2 { display:flex; justify-content:space-between; align-items:center; margin-bottom:3px; }
+  .filo .iha { color:var(--blue); font-weight:700; }
+  .filo .durum { font-size:11px; padding:1px 7px; border-radius:999px; }
+  .d-bosta { background:#1e293b; color:#94a3b8; } .d-yolda { background:#0c4a6e; color:#bae6fd; }
+  .d-tarama { background:#312e81; color:#c7d2fe; } .d-donus { background:#1e293b; color:#cbd5e1; }
+  .cubuk { height:5px; background:#1f2937; border-radius:3px; margin-top:5px; overflow:hidden; }
+  .cubuk i { display:block; height:100%; background:#38bdf8; transition:width .2s linear; }
+  .liste-satir { padding:7px 8px; border-bottom:1px solid var(--line); font-size:13px; cursor:pointer; border-radius:6px; }
+  .liste-satir:hover { background:#0f1b2d; }
+  .liste-satir .k { color:var(--muted); font-size:11.5px; }
+  .us-ikon { background:#0f172a; border:2px solid #38bdf8; border-radius:4px; width:14px; height:14px; }
+  .us-etiket { position:absolute; right:18px; top:14px; font-size:10.5px; color:#bae6fd; background:rgba(15,23,42,.85);
+               padding:1px 5px; border-radius:4px; white-space:nowrap; }
+  .r-gercek { background:#14532d; color:#bbf7d0; font-size:10px; padding:1px 6px; border-radius:999px; margin-left:6px; text-transform:none; letter-spacing:0; }
+  .r-simk { background:#1e293b; color:#94a3b8; font-size:10px; padding:1px 6px; border-radius:999px; margin-left:6px; text-transform:none; letter-spacing:0; border:1px solid #334155; }
+  .tablo { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
+  .tablo td { padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .tablo td:first-child { color:var(--muted); width:45%; } .tablo b { font-size:15px; }
+  @keyframes gir { from { opacity:0; transform:translateY(-6px);} to { opacity:1; transform:none; } }
+  @media (max-width: 1600px) { main { grid-template-columns: 320px 1fr 270px; } .mesaj { font-size:12.5px; } header { padding:6px 12px; gap:10px; } header .alt { display:none; } .btn { padding:6px 9px; font-size:13px; } }
+  @media (max-height: 820px) { header { padding:4px 12px; } footer { height:24px; font-size:10.5px; } }
+  .px4rozet { background:#0e7490; color:#fff; }
+  .px4etiket { background:#0e7490; color:#fff; border:none; font-weight:700; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Çağrıdan Göğe</h1>
+    <div class="alt">Sosyal medya yardım çağrılarından İHA görev atamasına · Prototip</div>
+  </div>
+  <button class="btn" id="oynat">▶ Oynat</button>
+  <button class="btn" id="sonraki" title="Sonraki mesaja geç (→ tuşu)">⏭ Sonraki mesaj</button>
+  <button class="btn" id="sifirla">↺ Baştan</button>
+  <button class="btn" id="ondeney" style="border-color:#22c55e">📊 Ön deney</button>
+  <select class="btn" id="hiz">
+    <option value="1">1× (~3 dk)</option><option value="0.5">0,5× (~6 dk)</option><option value="2">2× (~90 sn)</option><option value="4">4× (~45 sn)</option>
+  </select>
+  <label class="alt"><input type="checkbox" id="takip" checked> Haritada takip et</label>
+  <div id="saat">06 Şub 04:17</div>
+</header>
+<main>
+  <section id="akis"><div class="baslik">Gelen mesajlar</div><div id="mesajlar"></div></section>
+  <section id="harita">
+    <div id="aciklama" class="kart"></div>
+    <div id="ozet" class="kart"></div>
+  </section>
+  <aside id="sag">
+    <div class="baslik">Durum</div>
+    <div class="istat">
+      <div class="kutu"><b id="s-mesaj">0</b><span>mesaj okundu</span></div>
+      <div class="kutu"><b id="s-cagri">0</b><span>yardım çağrısı</span></div>
+      <div class="kutu"><b id="s-vaka">0</b><span>tekil vaka</span></div>
+      <div class="kutu"><b id="s-tekrar">0</b><span>tekrar birleştirildi</span></div>
+      <div class="kutu"><b id="s-alan">0</b><span>arama alanı</span></div>
+      <div class="kutu"><b id="s-kurt">0</b><span>kurtarıldı</span></div>
+      <div class="kutu"><b id="s-dogrulandi">0</b><span>İHA taradı</span></div>
+      <div class="kutu"><b id="s-km">0</b><span>toplam uçuş (km)</span></div>
+    </div>
+    <div class="baslik">İHA filosu <span class="r-simk">simülasyon</span></div>
+    <div id="filo"></div>
+    <div class="baslik" style="margin-top:14px">Vaka kuyruğu (aciliyete göre)</div>
+    <div id="gorevler"><div class="gorev" style="color:var(--muted)">Henüz vaka yok</div></div>
+    <div class="baslik" style="margin-top:14px">Lejant</div>
+    <div class="lejant">
+      <div><span class="nokta" style="background:var(--red)"></span>Aktif vaka (adres)</div>
+      <div><span class="nokta" style="border:2px dashed var(--orange)"></span>Arama alanı (belirsiz tarif)</div>
+      <div><span class="nokta" style="background:var(--green)"></span>Kurtarıldı – görevden düştü</div>
+      <div><span class="nokta" style="background:#a78bfa"></span>İHA doğruladı – ekip yönlendirildi</div>
+      <div><span class="nokta" style="border:2px dashed #64748b"></span>İHA doğrulayamadı – beklemede</div>
+      <div><span style="filter:drop-shadow(0 0 4px #38bdf8)">🛸</span>İHA tarama görevinde</div>
+      <div><span style="display:inline-block;width:16px;height:3px;background:#22d3ee"></span>PX4 otopilot uçuş izi (varsa)</div>
+      <div style="color:var(--muted)">Bir mesaja tıklayınca yapay zekânın çıkarımı açılır.</div>
+    </div>
+  </aside>
+</main>
+<footer>Prototip. Gerçek mesajlar açık veri setinden alınmış ve kişi adları/telefonlar maskelenmiştir. Mor “örnek” etiketli mesajlar senaryo amaçlı eklenmiştir; zaman sıralaması temsilidir. İHA uçuşları ve bulguları simülasyondur.</footer>
+
+<script>
+const VERI = __DATA__;
+const IHA_SAYISI = 3;
+// Tarama süresi alan büyüdükçe uzar (simülasyon dakikası): 150 m → ~17 dk, 2500 m → 40 dk
+const taramaSuresi = v => 15 + v.yaricap / 100;
+const HEDEF_SURE_MS = 180000;  // 1× hızda tüm akış ~3 dk
+
+const harita = L.map('harita', { zoomControl:true }).setView([37.2, 36.5], 8);
+const uydu = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom:19, attribution:'Tiles &copy; Esri' });
+const koyu = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  { maxZoom:19, subdomains:'abcd', attribution:'&copy; OpenStreetMap &copy; CARTO' });
+uydu.addTo(harita);
+L.control.layers({ 'Uydu': uydu, 'Koyu harita': koyu }).addTo(harita);
+const konumlu = VERI.vakalar.filter(v => v.merkez);
+if (konumlu.length) harita.fitBounds(L.latLngBounds(konumlu.map(v => v.merkez)).pad(0.25));
+
+const vakaById = Object.fromEntries(VERI.vakalar.map(v => [v.id, v]));
+for (const id of ['aciklama', 'ozet']) {
+  L.DomEvent.disableClickPropagation(document.getElementById(id));
+  L.DomEvent.disableScrollPropagation(document.getElementById(id));
+}
+const USLER = [
+  { ad:'Kahramanmaraş', konum:[37.5753, 36.9228] },
+  { ad:'Antakya', konum:[36.2025, 36.1641] },
+  { ad:'Adıyaman', konum:[37.7636, 38.2773] },
+];
+const HIZ_KM_DK = 1.2;   // ~72 km/sa
+function km(a, b) {
+  const R = 6371, p1 = a[0] * Math.PI / 180, p2 = b[0] * Math.PI / 180;
+  const h = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((b[1] - a[1]) * Math.PI / 360) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const bolge = v => USLER.reduce((en, u, i) => km(u.konum, v.merkez) < km(USLER[en].konum, v.merkez) ? i : en, 0);
+USLER.forEach(u => L.marker(u.konum, { interactive:false, icon:L.divIcon({ className:'', iconSize:[14,14], iconAnchor:[7,7],
+  html:`<div style="position:relative"><div class="us-ikon"></div><span class="us-etiket">Üs · ${u.ad}</span></div>` }) }).addTo(harita));
+function ihaIkon(h) {
+  const pv = h.durum === 'px4' ? px4Vaka(h, h.px4Etiket) : null;
+  const etiket = h.durum === 'px4' ? (h.px4Faz === 'tarama' && pv ? `İHA-${h.no} · Vaka ${pv.no} taranıyor` : h.px4Faz === 'yolda' && pv ? `İHA-${h.no} → Vaka ${pv.no}` : h.px4Faz === 'donus' ? `İHA-${h.no} · üsse dönüyor` : `İHA-${h.no} · kalkış`)
+    : h.durum === 'yolda' ? `İHA-${h.no} → Vaka ${h.vaka.no}` : h.durum === 'tarama' ? `İHA-${h.no} · tarıyor`
+               : h.durum === 'donus' ? `İHA-${h.no} · üsse dönüyor` : `İHA-${h.no} · üste`;
+  return L.divIcon({ className:'', iconSize:[22,22], iconAnchor:[11,11], html:
+    `<div style="position:relative${h.durum === 'bosta' ? ';opacity:.65' : ''}"><svg class="iha-ikon" width="22" height="22" viewBox="0 0 22 22">
+      <line x1="5" y1="5" x2="17" y2="17" stroke="#e0f2fe" stroke-width="2"/><line x1="17" y1="5" x2="5" y2="17" stroke="#e0f2fe" stroke-width="2"/>
+      <circle cx="5" cy="5" r="3.5" fill="#38bdf8"/><circle cx="17" cy="5" r="3.5" fill="#38bdf8"/>
+      <circle cx="5" cy="17" r="3.5" fill="#38bdf8"/><circle cx="17" cy="17" r="3.5" fill="#38bdf8"/>
+      <rect x="8" y="8" width="6" height="6" rx="1.5" fill="#0ea5e9" stroke="#e0f2fe"/></svg>
+      <span class="iha-etiket">${etiket}</span></div>` });
+}
+function orbitNokta(v, aci) {
+  const r = Math.min(Math.max(v.yaricap * 0.7, 80), 600), lat = v.merkez[0], lng = v.merkez[1];
+  return [lat + (r / 111320) * Math.sin(aci), lng + (r / (111320 * Math.cos(lat * Math.PI / 180))) * Math.cos(aci)];
+}
+const IHA = USLER.map((u, i) => ({ no:i + 1, us:u }));
+function ihaSifirla() {
+  for (const h of IHA) {
+    if (h.marker) harita.removeLayer(h.marker);
+    if (h.rota) harita.removeLayer(h.rota);
+    Object.assign(h, { durum:'bosta', vaka:null, konum:h.us.konum.slice(), bas:null, hedef:null, yolBas:0, yolSure:1,
+      taramaBas:0, aci:Math.random() * 6.28, ucusKm:0, rota:null, gorevSayisi:0 });
+    h.marker = L.marker(h.konum, { icon:ihaIkon(h), interactive:false, zIndexOffset:1000 }).addTo(harita);
+  }
+}
+let sonAdimT = performance.now();
+function simZaman() { return Math.max(dakika, 0) + (zamanlayici ? Math.min((performance.now() - sonAdimT) / aralik(), 0.999) : 0); }
+function ucur(h, hedefNokta, yeniDurum, v) {
+  const mesafe = km(h.konum, hedefNokta);
+  if (h.rota) harita.removeLayer(h.rota);
+  h.rota = L.polyline([h.konum, v ? v.merkez : hedefNokta], { color:'#38bdf8', weight:2, dashArray:'4 6', opacity:0.9 }).addTo(harita);
+  Object.assign(h, { durum:yeniDurum, vaka:v || h.vaka, bas:h.konum.slice(), hedef:hedefNokta, yolBas:simZaman(),
+    yolSure:Math.max(mesafe / HIZ_KM_DK, 2), ucusKm:h.ucusKm + mesafe });
+  h.marker.setIcon(ihaIkon(h));
+}
+function gorevVer(h, v) { h.gorevSayisi += 1; ucur(h, orbitNokta(v, h.aci), 'yolda', v); }
+
+// ---- Gerçek PX4 uçuşları: her üsteki İHA'nın ilk görevi otopilot kaydından oynatılır ----
+const PX4_FILO = (VERI.px4_filo || []).map(e => ({ ...e, hedef:{}, durum:'bekliyor', bas:0, i:0, cizgi:null, son:null, halkalar:[] }));
+const PX4_T = Math.max(1, ...PX4_FILO.map(e => e.akis.length ? e.akis[e.akis.length - 1][0] : 1));
+const PX4_SURE_DK = 45;                       // en uzun kayıt demoda 45 sim-dakikada oynar; hepsi aynı ölçekte
+const PX4_HEDEF = {};                          // vaka id -> PX4 filo kaydı
+for (const e of PX4_FILO) for (const [la, lo, etiket] of e.taramalar) {
+  let en = null, enM = 1e9;
+  for (const v of VERI.vakalar) if (v.merkez) { const m = km(v.merkez, [la, lo]) * 1000; if (m < enM) { enM = m; en = v; } }
+  if (en && enM < 300) { PX4_HEDEF[en.id] = e; e.hedef[etiket] = en; }
+}
+const px4 = { durum: 'bekliyor', tur:null };
+const px4Iha = e => IHA[e.iha - 1];
+const px4Durum = () => !PX4_FILO.length ? 'yok' : PX4_FILO.every(e => e.durum === 'bitti') ? 'bitti' : PX4_FILO.some(e => e.durum === 'ucuyor') ? 'ucuyor' : 'bekliyor';
+function px4Sifirla() {
+  for (const e of PX4_FILO) {
+    if (e.cizgi) harita.removeLayer(e.cizgi);
+    e.halkalar.forEach(l => harita.removeLayer(l));
+    Object.assign(e, { durum:'bekliyor', bas:0, i:0, cizgi:null, son:null, halkalar:[] });
+  }
+  if (px4.tur) { clearInterval(px4.tur); px4.tur = null; }
+  px4.durum = px4Durum();
+}
+function px4Satir(html, rozet) {
+  const el = document.createElement('div'); el.className = 'mesaj iha';
+  el.innerHTML = `<div class="ust"><span>${document.getElementById('saat').textContent.slice(-5)}</span>${rozet}</div>${html}`;
+  const kap = document.getElementById('mesajlar'); kap.insertBefore(el, kap.firstChild);
+}
+function px4Baslat() {
+  if (px4Durum() !== 'bekliyor') return;
+  const hazir = PX4_FILO.every(e => Object.values(e.hedef).every(v => vakaDurum[v.id]) && px4Iha(e).durum === 'bosta');
+  if (!hazir) return;
+  const satirlar = PX4_FILO.map(e => `<b>İHA-${e.iha}</b> (${px4Iha(e).us.ad}): ` +
+    e.sira.map(et => e.hedef[et] ? `Vaka ${e.hedef[et].no}` : '').filter(Boolean).join(' → ')).join('<br>');
+  px4Satir(`<b>Görev atama:</b> ${Object.keys(PX4_HEDEF).length} vaka en yakın üsse ve önceliğe göre ${PX4_FILO.length} İHA'ya dağıtıldı; görevler aynı anda otopilotlara gönderildi.<br>${satirlar}`,
+    '<span class="rozet r-iha">Görev atama</span>');
+  for (const e of PX4_FILO) {
+    const h = px4Iha(e);
+    e.durum = 'ucuyor'; e.bas = dakika; e.i = 0;
+    if (h.rota) { harita.removeLayer(h.rota); h.rota = null; }
+    h.durum = 'px4'; h.vaka = null; h.px4 = e; h.px4Faz = 'kalkis'; h.gorevSayisi += 1;
+    e.cizgi = L.polyline([[e.akis[0][1], e.akis[0][2]]], { color:'#22d3ee', weight:4, opacity:0.95 }).addTo(harita)
+      .bindTooltip(`İHA-${e.iha}: PX4 otopilot uçuş izi`, { sticky:true });
+    h.marker.setIcon(ihaIkon(h));
+  }
+  px4.durum = 'ucuyor';
+  if (document.getElementById('takip').checked) {
+    const alanlar = PX4_FILO.map(e => L.latLngBounds(e.akis.map(p => [p[1], p[2]])).pad(0.3));
+    let k = 0;
+    const git = () => { if (px4Durum() !== 'ucuyor' || !document.getElementById('takip').checked) return; harita.flyToBounds(alanlar[k % alanlar.length], { duration:0.9 }); k += 1; };
+    git();
+    px4.tur = setInterval(git, 7000);
+  }
+}
+function px4Guncelle(h) {
+  const e = h.px4;
+  const tGercek = Math.min((simZaman() - e.bas) / PX4_SURE_DK * PX4_T, e.akis[e.akis.length - 1][0]);
+  const yeni = [];
+  while (e.i < e.akis.length - 1 && e.akis[e.i + 1][0] <= tGercek) { e.i += 1; yeni.push([e.akis[e.i][1], e.akis[e.i][2]]); }
+  yeni.forEach(p => e.cizgi.addLatLng(p));
+  const p = e.akis[e.i]; h.konum = [p[1], p[2]];
+  const anlik = p[3] + '|' + p[4];
+  if (anlik !== e.son) {
+    const onceki = e.son ? e.son.split('|') : null;
+    if (onceki && onceki[0] === 'tarama') px4TaramaBitti(e, onceki[1]);
+    if (p[3] === 'tarama' && e.hedef[p[4]]) e.halkalar.push(L.circle(e.hedef[p[4]].merkez, { radius:60, color:'#22d3ee', weight:2, fillOpacity:0.08 }).addTo(harita));
+    e.son = anlik; h.px4Faz = p[3]; h.px4Etiket = p[4]; h.marker.setIcon(ihaIkon(h));
+  }
+  if (e.i >= e.akis.length - 1) {
+    e.durum = 'bitti'; h.durum = 'bosta'; h.vaka = null; h.px4 = null; h.konum = h.us.konum.slice();
+    h.ucusKm += e.km || 0; h.marker.setIcon(ihaIkon(h));
+    if (px4Durum() === 'bitti' && px4.tur) { clearInterval(px4.tur); px4.tur = null; }
+    filoYaz();
+  }
+}
+function px4TaramaBitti(e, etiket) {
+  const v = e.hedef[etiket]; if (!v) return;
+  const d = vakaDurum[v.id]; if (!d || d.bulgu || d.durum === 'kurtarildi') return;
+  d.bulgu = 'tarandi'; sayac.dogrulandi = (sayac.dogrulandi || 0) + 1;
+  vakaCiz(v, d);
+  px4Satir(`Vaka ${v.no} (${kacis(v.etiket)}) üzerinde otopilot <b>çember taramayı tamamladı</b>. Görüntüler insan tespit modülüne aktarılır; sonuç operatöre sunulur.`,
+    `<span class="rozet r-iha">İHA-${e.iha} taraması</span>`);
+  istat(); gorevleriYaz();
+}
+const px4Vaka = (h, etiket) => h && h.px4 ? h.px4.hedef[etiket] : null;
+function ihaPlanla() {
+  const atanmis = new Set(IHA.filter(h => h.durum === 'yolda' || h.durum === 'tarama').map(h => h.vaka.id));
+  for (const h of IHA) {
+    if (h.durum === 'px4' || (px4Durum() === 'bekliyor' && PX4_FILO.some(e => px4Iha(e) === h))) continue;   // PX4 İHA'ları ilk görev olarak gerçek uçuşu bekler
+    if (h.durum === 'yolda' || h.durum === 'tarama') {
+      const d = vakaDurum[h.vaka.id];
+      if (d && d.durum !== 'kurtarildi' && !d.bulgu) continue;
+      atanmis.delete(h.vaka.id);
+      h.durum = 'serbest';
+    }
+    const adaylar = Object.values(vakaDurum).filter(d => d.durum !== 'kurtarildi' && !d.bulgu && !atanmis.has(d.vaka.id)
+      && !(PX4_HEDEF[d.vaka.id] && PX4_HEDEF[d.vaka.id].durum !== 'bitti')
+      && bolge(d.vaka) === h.no - 1).sort((a, b) => b.vaka.oncelik - a.vaka.oncelik || a.ilkDk - b.ilkDk);
+    if (adaylar.length) { gorevVer(h, adaylar[0].vaka); atanmis.add(adaylar[0].vaka.id); }
+    else if (h.durum === 'serbest') ucur(h, h.us.konum.slice(), 'donus', null);
+  }
+}
+function ihaGuncelle(h, t, dt) {
+  if (h.durum === 'px4') { px4Guncelle(h); h.marker.setLatLng(h.konum); return; }
+  if (h.durum === 'yolda' || h.durum === 'donus') {
+    const p = Math.min((t - h.yolBas) / h.yolSure, 1);
+    h.konum = [h.bas[0] + (h.hedef[0] - h.bas[0]) * p, h.bas[1] + (h.hedef[1] - h.bas[1]) * p];
+    if (p >= 1) {
+      if (h.rota) { harita.removeLayer(h.rota); h.rota = null; }
+      if (h.durum === 'yolda') { h.durum = 'tarama'; h.taramaBas = h.yolBas + h.yolSure; }
+      else { h.durum = 'bosta'; h.vaka = null; }
+      h.marker.setIcon(ihaIkon(h));
+    }
+  } else if (h.durum === 'tarama') {
+    h.aci += dt * 1.1; h.konum = orbitNokta(h.vaka, h.aci);
+  }
+  h.marker.setLatLng(h.konum);
+}
+let sonKare = performance.now();
+function ihaDongu(t) {
+  const dt = Math.min((t - sonKare) / 1000, 0.1); sonKare = t;
+  const sz = simZaman();
+  for (const h of IHA) if (h.marker) ihaGuncelle(h, sz, zamanlayici ? dt : dt * 0.5);
+  requestAnimationFrame(ihaDongu);
+}
+function filoYaz() {
+  document.getElementById('filo').innerHTML = IHA.map(h => {
+    let durum = 'Üste hazır', sinif = 'd-bosta', detay = `Üs: ${h.us.ad}`, oran = 0;
+    if (h.durum === 'yolda') {
+      const kalan = Math.max(h.yolSure - (simZaman() - h.yolBas), 0);
+      oran = Math.min((simZaman() - h.yolBas) / h.yolSure, 1);
+      durum = 'Yolda'; sinif = 'd-yolda';
+      detay = `Vaka ${h.vaka.no} (${kacis(h.vaka.etiket)}) · ${km(h.bas, h.hedef).toFixed(1)} km · varış ~${Math.ceil(kalan)} dk`;
+    } else if (h.durum === 'tarama') {
+      const sure = taramaSuresi(h.vaka); oran = Math.min((simZaman() - h.taramaBas) / sure, 1);
+      durum = 'Tarıyor'; sinif = 'd-tarama';
+      detay = `Vaka ${h.vaka.no} (${kacis(h.vaka.etiket)}) · ±${h.vaka.yaricap} m alan · %${Math.round(oran * 100)}`;
+    } else if (h.durum === 'donus') {
+      oran = Math.min((simZaman() - h.yolBas) / h.yolSure, 1); durum = 'Üsse dönüyor'; sinif = 'd-donus';
+    } else if (h.durum === 'px4') {
+      const e = h.px4, eT = e.akis[e.akis.length - 1][0], tg = Math.min((simZaman() - e.bas) / PX4_SURE_DK * PX4_T, eT), pv = px4Vaka(h, h.px4Etiket);
+      oran = tg / eT; durum = h.px4Faz === 'tarama' ? 'Tarıyor' : h.px4Faz === 'donus' ? 'Üsse dönüyor' : 'Görevde'; sinif = 'd-yolda';
+      const faz = h.px4Faz === 'tarama' && pv ? `Vaka ${pv.no} taranıyor` : h.px4Faz === 'yolda' && pv ? `→ Vaka ${pv.no}` : h.px4Faz === 'donus' ? 'üsse dönüyor' : 'kalkış';
+      detay = `${faz} · uçuş saati ${String(Math.floor(tg / 60)).padStart(2, '0')}:${String(Math.floor(tg % 60)).padStart(2, '0')} / ${Math.floor(eT / 60)}:${String(Math.round(eT % 60)).padStart(2, '0')}`;
+    }
+    return `<div class="filo" data-iha="${h.no - 1}"><div class="ust2"><span class="iha">İHA-${h.no}</span>
+      <span class="durum ${sinif}">${durum}</span></div><div style="color:var(--muted)">${detay}</div>
+      <div style="color:var(--muted);font-size:11px;margin-top:2px">${h.gorevSayisi} görev · ${h.ucusKm.toFixed(1)} km uçuş</div>
+      <div class="cubuk"><i style="width:${Math.round(oran * 100)}%"></i></div></div>`;
+  }).join('');
+  document.querySelectorAll('#filo .filo').forEach(el => el.onclick = () => {
+    const h = IHA[+el.dataset.iha]; harita.flyTo(h.konum, h.durum === 'bosta' ? 12 : 14, { duration:0.8 });
+  });
+  sayac.km = Math.round(IHA.reduce((t, h) => t + h.ucusKm, 0));
+  document.getElementById('s-km').textContent = sayac.km;
+}
+const guvenYuzde = n => Math.round((1 - Math.pow(0.5, n)) * 100);
+function guven(d) {
+  const g = guvenYuzde(d.mesajSayisi);
+  return g;
+}
+const sonDakika = Math.max(...VERI.mesajlar.map(m => m.dakika), 1);
+let dakika = -1, sonraki = 0, zamanlayici = null, katmanlar = {}, vakaDurum = {}, sayac = {}, gosterilen = [];
+
+function saatYaz(dk) {
+  const t = new Date(Date.UTC(2023, 1, 6, 4, 17) + dk * 60000);
+  const p = n => String(n).padStart(2, '0');
+  document.getElementById('saat').textContent = `${p(t.getUTCDate())} Şub ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
+}
+function kacis(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function parcaHTML(parcalar) {
+  return parcalar.map(p => p.tip ? `<span class="e-${p.tip}">${kacis(p.metin)}</span>` : kacis(p.metin)).join('');
+}
+function istat() {
+  for (const k of ['mesaj','cagri','vaka','tekrar','alan','kurt','dogrulandi'])
+    document.getElementById('s-' + k).textContent = sayac[k] || 0;
+}
+function gorevleriYaz() {
+  ihaPlanla();
+  const aktif = Object.values(vakaDurum).filter(d => d.durum !== 'kurtarildi' && !d.bulgu)
+    .sort((a, b) => b.vaka.oncelik - a.vaka.oncelik || a.ilkDk - b.ilkDk);
+  const kutu = document.getElementById('gorevler');
+  if (!aktif.length) { kutu.innerHTML = '<div class="gorev" style="color:var(--muted)">Bekleyen vaka yok</div>'; filoYaz(); return; }
+  kutu.innerHTML = aktif.slice(0, 8).map(d => {
+    const v = d.vaka, h = IHA.find(x => x.vaka && x.vaka.id === v.id && (x.durum === 'yolda' || x.durum === 'tarama'));
+    const etiket = h ? `<span class="iha">İHA-${h.no}</span> ${h.durum === 'yolda' ? 'yolda' : 'tarıyor'} → `
+                     : `<span style="color:var(--muted)">Sırada · İHA-${bolge(v) + 1} bölgesi</span> · `;
+    return `<div class="gorev tik" data-vaka="${v.id}">${etiket}<b>Vaka ${v.no}</b> · aciliyet ${v.aciliyet}/5<br>
+      <span style="color:var(--muted)">${kacis(v.etiket)} · ${(v.ihtiyac || []).join(', ') || '-'} · ${d.mesajSayisi} mesaj · güven %${guven(d)}</span>
+      <div class="guven"><i style="width:${guven(d)}%"></i></div></div>`;
+  }).join('');
+  kutu.querySelectorAll('.gorev.tik').forEach(el => el.onclick = () => vakayaGit(vakaById[+el.dataset.vaka]));
+  filoYaz();
+}
+function vakayaGit(v) {
+  harita.flyTo(v.merkez, v.yaricap > 1000 ? 13 : 15, { duration:0.8 });
+  setTimeout(() => katmanlar[v.id] && katmanlar[v.id].nokta.openPopup(), 850);
+}
+function takip(v) {
+  if (typeof px4Durum !== 'undefined' && px4Durum() === 'ucuyor') return;   // gerçek PX4 uçuşu sürerken kamera uçuşta kalır
+  if (document.getElementById('takip').checked) harita.flyTo(v.merkez, v.yaricap > 1000 ? 13 : 15, { duration: 0.8 });
+}
+function tumunuGoster() {
+  const gorunen = Object.values(vakaDurum).map(d => d.vaka.merkez);
+  if (gorunen.length) harita.flyToBounds(L.latLngBounds(gorunen).pad(0.3), { duration: 1.2 });
+}
+function vakaCiz(v, d) {
+  const renk = d.durum === 'kurtarildi' ? '#22c55e' : d.bulgu ? '#a78bfa' : (v.alan ? '#f59e0b' : '#ef4444');
+  const stil = { color:renk, weight:2, fillColor:renk, fillOpacity: v.alan ? 0.12 : 0.35,
+                 dashArray: (v.alan && d.durum !== 'kurtarildi' && !d.bulgu) ? '6 6' : null };
+  if (!katmanlar[v.id]) {
+    katmanlar[v.id] = {
+      daire: L.circle(v.merkez, Object.assign({ radius: v.yaricap }, stil)).addTo(harita),
+      nokta: L.circleMarker(v.merkez, { radius:6, color:renk, fillColor:renk, fillOpacity:1 }).addTo(harita)
+    };
+  }
+  const k = katmanlar[v.id];
+  k.daire.setStyle(stil); k.nokta.setStyle({ color:renk, fillColor:renk });
+  k.nokta.setRadius(6 + Math.min(d.mesajSayisi - 1, 6) * 1.5);
+  const durumYazi = d.durum === 'kurtarildi' ? 'Kurtarıldı' : d.bulgu ? 'Tarandı · operatör değerlendirmesi bekliyor'
+                  : (v.alan ? 'Arama alanı' : 'Aktif');
+  k.nokta.bindPopup(`<b>Vaka ${v.no}</b> – ${durumYazi}<br>${kacis(v.etiket)}<br>
+    Konum: ${kacis(v.konum_tipi)} (± ${v.yaricap} m)<br>Birleştirilen mesaj: ${d.mesajSayisi} · güven %${guven(d)}${d.bulgu ? '<br>İHA: çember tarama tamamlandı (simülasyon)' : ''}`);
+}
+function mesajGoster(m) {
+  sayac.mesaj = (sayac.mesaj || 0) + 1;
+  let sinif = 'mesaj', rozet = '';
+  const v = m.vaka_id != null ? vakaById[m.vaka_id] : null;
+  if (!m.yardim_cagrisi) { sinif += ' filtre'; rozet = '<span class="rozet r-filtre">Yardım çağrısı değil · filtrelendi</span>'; }
+  else {
+    sayac.cagri = (sayac.cagri || 0) + 1;
+    if (!v || !v.merkez) { sinif += ' belirsiz'; sayac.belirsiz = (sayac.belirsiz || 0) + 1; rozet = '<span class="rozet r-alan">Konum bulunamadı · manuel inceleme</span>'; }
+    else {
+      let d = vakaDurum[v.id];
+      if (!d) {
+        d = vakaDurum[v.id] = { vaka:v, durum:'aktif', mesajSayisi:0, ilkDk:dakika };
+        sayac.vaka = (sayac.vaka || 0) + 1;
+        if (v.alan) sayac.alan = (sayac.alan || 0) + 1;
+        rozet = v.alan ? `<span class="rozet r-alan">Yeni vaka ${v.no} · arama alanı</span>`
+                       : `<span class="rozet r-yeni">Yeni vaka ${v.no}</span>`;
+      } else {
+        sayac.tekrar = (sayac.tekrar || 0) + 1;
+        rozet = `<span class="rozet r-birles">Vaka ${v.no} ile birleştirildi</span>`;
+      }
+      d.mesajSayisi += 1;
+      if (m.durum === 'kurtarildi' && d.durum !== 'kurtarildi') {
+        d.durum = 'kurtarildi'; sinif += ' kurtarildi';
+        sayac.kurt = (sayac.kurt || 0) + 1;
+        rozet = `<span class="rozet r-kurt">Vaka ${v.no} kurtarıldı · görevden çıkarıldı</span>`;
+      }
+      vakaCiz(v, d);
+      if (d.mesajSayisi === 1 || d.durum === 'kurtarildi') takip(v);
+    }
+  }
+  const ornek = m.kaynak === 'ornek' ? '<span class="rozet r-ornek">örnek</span>' : '';
+  const el = document.createElement('div');
+  el.className = sinif;
+  const foto = m.foto ? `<img class="foto" src="${m.foto.src}" alt="Mesajdaki fotoğraf"><div class="kredi">${kacis(m.foto.kredi)}</div>` : '';
+  const fotoRozet = m.foto ? '<span class="rozet r-alan">📷 fotoğraftan konum</span>' : '';
+  el.innerHTML = `<div class="ust"><span>${m.saat}</span>${ornek}${fotoRozet}${rozet}</div>${parcaHTML(m.parcalar)}${foto}`;
+  el.onclick = () => aciklamaGoster(m, rozet);
+  gosterilen.push({ m, rozet });
+  const kap = document.getElementById('mesajlar');
+  kap.insertBefore(el, kap.firstChild);
+  istat(); gorevleriYaz();
+}
+const TIP_AD = { ADDRESS:'Adres', CITY:'Şehir', STATUS:'Durum', PERSON:'Kişi' };
+const TIP_RENK = { ADDRESS:'rgba(56,189,248,.25)', CITY:'rgba(167,139,250,.25)', STATUS:'rgba(239,68,68,.22)', PERSON:'#334155' };
+const YON_AD = { arkasi:'arkası', karsisi:'karşısı', yani:'yanı', onu:'önü', yakini:'yakını' };
+const DURUM_AD = { aktif:'Aktif', kurtarildi:'Kurtarıldı', bilgi:'Bilgi' };
+function satir(ad, deg) {
+  if (deg === null || deg === undefined || deg === '' || (Array.isArray(deg) && !deg.length)) return '';
+  return `<tr><td>${ad}</td><td>${kacis(Array.isArray(deg) ? deg.join(', ') : String(deg))}</td></tr>`;
+}
+function aciklamaGoster(m, kararHTML) {
+  durdur();
+  const a = m.analiz || {}, k = m.konum, kart = document.getElementById('aciklama');
+  const varlik = (m.varliklar || []).map(e =>
+    `<span class="cip" style="background:${TIP_RENK[e.tip] || '#334155'}">${TIP_AD[e.tip] || e.tip}: ${kacis(e.metin)}
+     <span style="color:var(--muted)">%${Math.round((e.skor || 0) * 100)}</span></span>`).join('')
+    || '<span style="color:var(--muted);font-size:13px">Varlık bulunamadı</span>';
+  const llm = satir('Yardım çağrısı', m.yardim_cagrisi ? 'Evet' : 'Hayır') + satir('İhtiyaç', a.ihtiyac)
+    + satir('Aciliyet', a.aciliyet ? a.aciliyet + ' / 5' : null) + satir('Kişi sayısı', a.kisi_sayisi)
+    + satir('Durum', DURUM_AD[m.durum] || m.durum) + satir('İl / ilçe', [a.il, a.ilce].filter(Boolean).join(' / '))
+    + satir('Mahalle', a.mahalle) + satir('Sokak', a.sokak) + satir('Yer işareti', a.yer_isareti)
+    + satir('Yön', YON_AD[a.yon] || a.yon) + satir('Bina tarifi', a.bina_tarifi);
+  const konum = k ? `<table>${satir('Yöntem', k.konum_tipi)}${satir('Harita sorgusu', k.sorgu)}${satir('Belirsizlik', '± ' + k.yaricap + ' m')}
+      ${satir('Gösterim', k.alan ? 'Olasılıklı arama alanı' : 'Nokta konum')}</table>`
+    : `<div style="font-size:13px;color:var(--muted)">${m.yardim_cagrisi ? 'Konum çıkarılamadı → operatöre manuel inceleme için iletildi' : 'Yardım çağrısı olmadığı için konum aranmadı'}</div>`;
+  kart.innerHTML = `<button class="kapat" title="Kapat">×</button><h3>Yapay zekâ ne gördü?</h3>
+    <div style="font-size:13px;line-height:1.45;padding:8px 10px;background:#0b1220;border-radius:8px">${parcaHTML(m.parcalar)}</div>
+    ${VERI.ner_var === false ? '' : `<div class="bolum">Varlık ismi tanıma (NER)<span class="r-gercek">gerçek model çıktısı</span></div>${varlik}`}
+    ${m.foto ? `<img class="foto" src="${m.foto.src}" style="max-height:180px;object-fit:cover"><div class="kredi">${kacis(m.foto.kredi)}</div>
+      <div class="bolum">Görsel-dil modeli: fotoğraftan çıkarılan ipuçları</div><table>
+      ${satir('Tabela / yazılar', (m.foto.ipuclari || {}).tabela_yazilari)}${satir('Yer işaretleri', (m.foto.ipuclari || {}).yer_isaretleri)}
+      ${satir('Bina', (m.foto.ipuclari || {}).bina_tarifi)}${satir('Hasar', (m.foto.ipuclari || {}).hasar_durumu)}
+      ${satir('Üretilen konum sorgusu', (m.foto.ipuclari || {}).konum_sorgusu)}</table>` : ''}
+    <div class="bolum">Dil modeli çıkarımı${m.kaynak === 'gercek' ? '<span class="r-gercek">gerçek model çıktısı</span>' : ''}</div><table>${llm || '<tr><td>Veri yok</td><td></td></tr>'}</table>
+    <div class="bolum">Konum${m.konum ? '<span class="r-gercek">harita servisi</span>' : ''}</div>${konum}
+    <div class="bolum">Sistemin kararı</div><div>${kararHTML || '<span style="color:var(--muted)">-</span>'}</div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted)">Devam etmek için ▶ Oynat ya da boşluk tuşu</div>`;
+  kart.style.display = 'block';
+  kart.querySelector('.kapat').onclick = () => { kart.style.display = 'none'; };
+  if (m.vaka_id != null && katmanlar[m.vaka_id]) {
+    const v = vakaById[m.vaka_id];
+    harita.flyTo(v.merkez, v.yaricap > 1000 ? 13 : 15, { duration:0.8 });
+  }
+}
+function ozetGoster() {
+  if (sonraki < VERI.mesajlar.length) return;
+  harita.closePopup();
+  const t = VERI.mesajlar.length, c = sayac.cagri || 0, v = sayac.vaka || 0, b = sayac.belirsiz || 0;
+  const ilk = VERI.mesajlar[0].saat, son = VERI.mesajlar[t - 1].saat;
+  const azalma = Math.round((1 - (v + b) / t) * 100);
+  const kart = document.getElementById('ozet');
+  kart.innerHTML = `<button class="kapat" title="Kapat">×</button>
+    <h2>Özet</h2><div class="alt2">06 Şubat ${ilk} – ${son} arası mesaj akışı</div>
+    <div class="akis2"><div><div class="buyuk">${t}</div><div class="alt2" style="margin:4px 0 0">mesaj</div></div>
+      <div class="ok">→</div>
+      <div><div class="buyuk" style="color:var(--orange)">${v}</div><div class="alt2" style="margin:4px 0 0">tekil vaka</div></div></div>
+    <div class="satir">${sayac.tekrar || 0} tekrar mesaj ilgili vakayla birleştirildi</div>
+    <div class="satir">${t - c} yardım çağrısı olmayan mesaj elendi</div>
+    <div class="satir">${sayac.alan || 0} belirsiz tarif olasılıklı arama alanına çevrildi</div>
+    <div class="satir">${sayac.dogrulandi || 0} vaka İHA görevine atandı ve tarandı <span style="color:var(--muted)">(uçuş simülasyonu; görüntü analizi bu prototipte yok)</span></div>
+    <div class="satir">${sayac.kurt || 0} vaka "kurtarıldı" güncellemesiyle kapatıldı</div>
+    ${b ? `<div class="satir">${b} mesaj konum çıkarılamadığı için manuel incelemeye ayrıldı</div>` : ''}
+    <div class="vurgu">Ekiplerin tek tek değerlendirmesi gereken kayıt sayısı %${azalma} azaldı</div>`;
+  kart.style.display = 'block';
+  kart.querySelector('.kapat').onclick = () => { kart.style.display = 'none'; };
+}
+function bulguYaz(no, v, d) {
+  const el = document.createElement('div');
+  el.className = 'mesaj iha';
+  const metin = `Vaka ${v.no} (${kacis(v.etiket)}) üzerinde <b>çember tarama tamamlandı</b> (±${v.yaricap} m). Görüntüler insan tespit modülüne aktarılır; sonuç operatöre sunulur.`;
+  el.innerHTML = `<div class="ust"><span>${document.getElementById('saat').textContent.slice(-5)}</span>
+    <span class="rozet r-iha">İHA-${no} taraması</span><span class="rozet r-sim">simülasyon</span></div>${metin}`;
+  const kap = document.getElementById('mesajlar');
+  kap.insertBefore(el, kap.firstChild);
+}
+function taramalariKontrolEt() {
+  let degisti = false;
+  for (const h of IHA) {
+    if (h.durum === 'yolda' && dakika >= h.yolBas + h.yolSure) ihaGuncelle(h, dakika, 0);
+    if (h.durum !== 'tarama') continue;
+    const d = vakaDurum[h.vaka.id];
+    if (!d || d.bulgu || d.durum === 'kurtarildi' || dakika - h.taramaBas < taramaSuresi(h.vaka)) continue;
+    d.bulgu = 'tarandi';
+    sayac.dogrulandi = (sayac.dogrulandi || 0) + 1;
+    vakaCiz(h.vaka, d); bulguYaz(h.no, h.vaka, d); degisti = true;
+  }
+  if (degisti) { istat(); gorevleriYaz(); } else filoYaz();
+}
+function durumMetni(d) {
+  return d.durum === 'kurtarildi' ? 'kurtarıldı' : d.bulgu ? 'İHA taradı'
+       : PX4_HEDEF[d.vaka.id] && PX4_HEDEF[d.vaka.id].durum === 'ucuyor' ? 'PX4 görevinde' : PX4_HEDEF[d.vaka.id] && PX4_HEDEF[d.vaka.id].durum === 'bekliyor' ? 'PX4 görevi bekliyor'
+       : IHA.some(h => h.vaka && h.vaka.id === d.vaka.id && (h.durum === 'yolda' || h.durum === 'tarama')) ? 'İHA görevde' : 'sırada';
+}
+function listeGoster(baslik, aciklama, satirlar) {
+  durdur();
+  const kart = document.getElementById('aciklama');
+  kart.innerHTML = `<button class="kapat" title="Kapat">×</button><h3>${baslik}</h3>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">${aciklama}</div>
+    ${satirlar.length ? satirlar.map((r, i) => `<div class="liste-satir" data-i="${i}">${r.html}</div>`).join('')
+                      : '<div style="color:var(--muted);font-size:13px">Henüz kayıt yok. Demoyu oynatın.</div>'}`;
+  kart.style.display = 'block';
+  kart.querySelector('.kapat').onclick = () => { kart.style.display = 'none'; };
+  kart.querySelectorAll('.liste-satir').forEach(el => el.onclick = () => satirlar[+el.dataset.i].tik());
+}
+const kisa = (m, n = 70) => { const t = m.parcalar.map(p => p.metin).join('').replace(/\s+/g, ' '); return kacis(t.length > n ? t.slice(0, n) + '…' : t); };
+const mesajSatiri = g => ({ html:`<span class="k">${g.m.saat}</span> ${g.rozet || ''}<br>${kisa(g.m)}`, tik:() => aciklamaGoster(g.m, g.rozet) });
+const vakaSatiri = d => ({ html:`<b>Vaka ${d.vaka.no}</b> · ${kacis(d.vaka.etiket)}<br><span class="k">${durumMetni(d)} · ${kacis(d.vaka.konum_tipi)} ±${d.vaka.yaricap} m · ${d.mesajSayisi} mesaj · güven %${guven(d)}</span>`,
+                           tik:() => vakayaGit(d.vaka) });
+const vakalarSirali = f => Object.values(vakaDurum).filter(f).sort((a, b) => a.vaka.no - b.vaka.no).map(vakaSatiri);
+const KUTULAR = {
+  mesaj: () => listeGoster('Okunan mesajlar', 'Sistemin şu ana kadar okuduğu tüm paylaşımlar. Ayrıntı için bir mesaja tıklayın.', gosterilen.slice().reverse().map(mesajSatiri)),
+  cagri: () => listeGoster('Yardım çağrıları', 'Dil modelinin yardım çağrısı olarak sınıflandırdığı mesajlar. Genel dilek ve bağış duyuruları burada yer almaz.',
+                           gosterilen.filter(g => g.m.yardim_cagrisi).reverse().map(mesajSatiri)),
+  vaka: () => listeGoster('Tekil vakalar', 'Aynı olayı bildiren mesajlar birleştirildikten sonra kalan vakalar. Tıklayınca harita vakaya gider.', vakalarSirali(() => true)),
+  tekrar: () => listeGoster('Birleştirilen tekrarlar', 'Birden fazla mesajla bildirilen vakalar. Her ek mesaj güven puanını yükseltir, önceliği değiştirmez.',
+                            vakalarSirali(d => d.mesajSayisi > 1)),
+  alan: () => listeGoster('Arama alanları', 'Tam adres yerine tarif, mahalle ya da ilçe bilgisinden üretilen olasılıklı arama alanları.', vakalarSirali(d => d.vaka.alan)),
+  kurt: () => listeGoster('Kurtarılanlar', '"Kurtarıldı" güncellemesiyle kapatılan ve İHA görevinden çıkarılan vakalar.', vakalarSirali(d => d.durum === 'kurtarildi')),
+  dogrulandi: () => listeGoster('İHA taramaları (simülasyon)', 'İHA’nın görev alıp çember tarama yaptığı vakalar. Tespit sonucu bu prototipte üretilmez: görüntü insan tespit modülüne aktarılır, karar operatöre aittir.',
+                                vakalarSirali(d => d.bulgu)),
+  km: () => listeGoster('İHA filosu', 'Her İHA kendi bölgesindeki en acil vakaya yönlendirilir. Tıklayınca harita İHA\'ya gider.',
+        IHA.map(h => ({ html:`<b>İHA-${h.no}</b> · Üs: ${h.us.ad}<br><span class="k">${h.gorevSayisi} görev · ${h.ucusKm.toFixed(1)} km uçuş · ${
+              h.durum === 'px4' ? 'görevde' : h.durum === 'yolda' ? 'yolda → Vaka ' + h.vaka.no : h.durum === 'tarama' ? 'Vaka ' + h.vaka.no + ' taranıyor' : h.durum === 'donus' ? 'üsse dönüyor' : 'üste'}</span>`,
+          tik:() => harita.flyTo(h.konum, 13, { duration:0.8 }) }))),
+};
+for (const k in KUTULAR) document.getElementById('s-' + k).parentElement.onclick = KUTULAR[k];
+function ondeneyGoster() {
+  durdur();
+  const o = VERI.olcum || {}, kart = document.getElementById('aciklama');
+  if (!o.gercek) return;
+  const yuz = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const tipYazi = Object.entries(o.konum_tipleri || {}).map(([k, n]) => `${n} ${k}`).join(', ');
+  const sure = o.sure ? `<tr><td>İşlem süresi (Kaggle T4, mesaj başına)</td><td>${Object.entries(o.sure).map(([k, v]) => `${kacis(k)}: <b>${kacis(String(v))}</b>`).join('<br>')}</td></tr>` : '';
+  const px4 = o.px4 ? `<tr><td>Görev atama → otopilot (PX4 SITL + Gazebo)</td><td><b>${o.px4.vakalar.length} vaka</b> en yakın üsse ve önceliğe göre <b>${o.px4.iha} İHA</b>'ya atandı; görevler otopilotlara gönderildi. İHA'lar ${o.px4.irtifa.toFixed(0)} m irtifada toplam <b>${o.px4.km.toFixed(1)} km</b> uçtu, her vakada çember tarama yapıp üsse döndü; en uzun uçuş <b>${Math.floor(o.px4.sure_sn/60)} dk ${o.px4.sure_sn%60} sn</b>. Haritadaki turkuaz çizgiler otopilotların kaydettiği gerçek uçuş izleri (simülasyon ortamında, üs koordinatlarına taşınmış).</td></tr>` : '';
+  kart.innerHTML = `<button class="kapat" title="Kapat">×</button><h3>Ön deney: gerçek 2023 verisi</h3>
+    <div style="font-size:12.5px;color:var(--muted)">6 Şubat 2023 depreminde paylaşılmış <b>${o.gercek} gerçek yardım çağrısı</b> (açık veri seti) üzerinde gerçek modellerle ölçüldü.</div>
+    <table class="tablo">
+      <tr><td>Yardım çağrısı tespiti (Qwen2.5-7B)</td><td><b>${o.llm_yardim}/${o.gercek}</b> (%${yuz(o.llm_yardim, o.gercek)})${o.son_yardim > o.llm_yardim ? `<br><span style="color:var(--muted);font-size:12px">kural katmanıyla ${o.son_yardim}/${o.gercek}</span>` : ''}</td></tr>
+      <tr><td>Harita servisiyle doğrudan konum</td><td><b>${o.ham_konum}/${o.gercek}</b> (%${yuz(o.ham_konum, o.gercek)})<br><span style="color:var(--muted);font-size:12px">${tipYazi}</span></td></tr>
+      <tr><td>Tekrar ve yer işareti bağlantısıyla konum</td><td><b>${o.son_konum}/${o.gercek}</b> (%${yuz(o.son_konum, o.gercek)})</td></tr>
+      <tr><td>Bölge dışına düşen hatalı konum</td><td><b>${o.bolge_disi}</b>, otomatik reddedildi</td></tr>
+      <tr><td>Tekrar birleştirme</td><td><b>${o.tekrar_mesaj} mesaj → ${o.tekrar_vaka} vaka</b><br><span style="color:var(--muted);font-size:12px">${(o.tekrar_liste || []).map(x => `Vaka ${x.vaka}: ${x.mesaj} mesaj`).join(' · ')}</span></td></tr>
+      ${sure}${px4}
+    </table>
+    <div style="margin-top:10px;font-size:12.5px;line-height:1.5"><b>Sonuç:</b> Gerçek mesajların yaklaşık yarısı klasik adres aramasıyla konumlanamıyor. Belirsiz tarif ve fotoğraf modülleri bu boşluğu hedefliyor.</div>
+    <div style="margin-top:8px;font-size:11.5px;color:var(--muted)">Sınırlılık: küçük örneklem (${o.gercek} mesaj), doğru cevaplar ekip tarafından etiketlendi. Planlanan aşamada binlerce etiketli mesajla ölçülecek.</div>`;
+  kart.style.display = 'block';
+  kart.querySelector('.kapat').onclick = () => { kart.style.display = 'none'; };
+}
+document.getElementById('ondeney').onclick = ondeneyGoster;
+function adim() {
+  dakika += 1; sonAdimT = performance.now(); saatYaz(dakika);
+  while (sonraki < VERI.mesajlar.length && VERI.mesajlar[sonraki].dakika <= dakika) {
+    mesajGoster(VERI.mesajlar[sonraki]); sonraki += 1;
+  }
+  px4Baslat();
+  taramalariKontrolEt();
+  if (sonraki >= VERI.mesajlar.length) { durdur(); setTimeout(tumunuGoster, 900); setTimeout(ozetGoster, 2400); }
+}
+function aralik() { return HEDEF_SURE_MS / sonDakika / parseFloat(document.getElementById('hiz').value); }
+function baslat() {
+  if (sonraki >= VERI.mesajlar.length) sifirla();
+  document.getElementById('aciklama').style.display = 'none';
+  zamanlayici = setInterval(adim, aralik());
+  document.getElementById('oynat').textContent = '⏸ Durdur';
+}
+function durdur() { clearInterval(zamanlayici); zamanlayici = null; document.getElementById('oynat').textContent = '▶ Oynat'; }
+function sifirla() {
+  durdur(); dakika = -1; sonraki = 0; sayac = {}; vakaDurum = {};
+  for (const k of Object.values(katmanlar)) { harita.removeLayer(k.daire); harita.removeLayer(k.nokta); }
+  katmanlar = {}; ihaSifirla(); px4Sifirla(); gosterilen = []; document.getElementById('mesajlar').innerHTML = ''; saatYaz(0); istat(); gorevleriYaz();
+  document.getElementById('ozet').style.display = 'none'; document.getElementById('aciklama').style.display = 'none';
+}
+document.getElementById('oynat').onclick = () => zamanlayici ? durdur() : baslat();
+document.getElementById('sifirla').onclick = sifirla;
+function sonrakiMesaj() {
+  durdur();
+  if (sonraki >= VERI.mesajlar.length) return;
+  const hedef = sonraki;
+  let guvenlik = 0;
+  while (sonraki === hedef && guvenlik++ < 1000) adim();
+}
+document.getElementById('sonraki').onclick = sonrakiMesaj;
+document.getElementById('hiz').onchange = () => { if (zamanlayici) { durdur(); baslat(); } };
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); zamanlayici ? durdur() : baslat(); } else if (e.code === 'ArrowRight') { e.preventDefault(); sonrakiMesaj(); } });
+ihaSifirla(); px4Sifirla(); filoYaz(); requestAnimationFrame(ihaDongu);
+istat();
+</script>
+</body>
+</html>
